@@ -65,7 +65,7 @@ export async function createMall(canvas, { base, room = 20e6, opening = true } =
     }
     if (rows.length) device.queue.writeBuffer(tilesBuf, first * 48, new Float32Array(rows)); if (mall.onFlock) for (const [tile, seats, glow] of lifts) mall.onFlock(tile, seats, glow); else mall.early.push(...lifts); // tiles that come before anybody asks about them wait
   }
-  // The files with points that become the flag come before the rest while it's wanted, so it never flies with holes in it.
+  // The files with points that become the flag come before the rest while it's wanted. On slow internet it takes off without some of them, and those spots fill in by themselves.
   const crew = index.bundles.map((b) => index.flock.some(([l, x, y]) => { if (l !== b.l) return false; const s = index.tile[l], cx = index.origin[0] + (x + 0.5) * s, cy = index.origin[1] + (y + 0.5) * s; return cx > b.box[0] && cx < b.box[2] && cy > b.box[1] && cy < b.box[3]; })); mall.calling = false; mall.crewed = () => !waiting.some((m) => m.id < 0 || crew[m.id]) && state.every((v, i) => !crew[i] || v >= 2);
   const worth = (i) => { const b = index.bundles[i], c = mall.camera, dx = Math.max(b.box[0] - c.x, 0, c.x - b.box[2]), dy = Math.max(b.box[1] - c.y, 0, c.y - b.box[3]), d = Math.hypot(dx, dy, c.z), lo = b.l ? PLANAR / index.spacing[b.l - 1] ** 2 : 0.012, ax = (b.box[0] + b.box[2]) / 2 - c.x, ay = (b.box[1] + b.box[3]) / 2 - c.y, facing = (Math.cos(c.yaw) * ax + Math.sin(c.yaw) * ay) / (Math.hypot(ax, ay) + 1); return (b.l === 0 ? 20 : 1) * (crew[i] && mall.calling ? 12 : 1) * (mall.per * Math.min(1, Math.max(0, c.z) / d + 0.12) / (d * d) / lo) * (facing > 0.3 || d < 400 ? 1 : 0.3); };
   function next() { // the file whose absence shows the most comes next

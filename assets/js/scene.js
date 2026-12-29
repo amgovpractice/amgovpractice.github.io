@@ -15,7 +15,7 @@ import { createStreets } from './engine/streets.js';
 // tall is the same place on a phone: the whole landmark in a strip along the top, with its middle at v.
 const DAY = [0.8, 0.5];
 const PLACES = {
-  home: { view: [3150, 38, 265, 180, 0, 40, 0.45, -0.1444], phone: [3150, 38, 265, 180, 0, 53, 0, -0.42], clear: 1 / 4800, wide: 0.86 },
+  home: { view: [3150, 38, 265, 180, 0, 40, 0.45, -0.1444], phone: [3150, 38, 220, 180, 0, 51, 0, -0.46], clear: 1 / 4800, wide: 0.86 },
   diagnostic: { eye: [840, -16, 30], look: [2272, 38, 62], fov: 27, at: [0.73, 0.6], day: DAY, b: { eye: [1560, -10, 30] }, tall: { eye: [1180, 8, 40], fov: 31, b: { eye: [1290, 6, 40] } } },
   primers: { view: [4150, 20, 1500, 180, -27, 44, 0.22, -0.014], phone: [4150, 20, 1500, 182, -27, 56, 0, -0.34], clear: 1 / 12000, wide: 0.3, day: DAY },
   practice: { eye: [-440, -22, 24], look: [-1296, -22, 24], fov: 30, at: [0.75, 0.58], day: DAY, b: { eye: [-930, -22, 18] }, tall: { eye: [-880, -22, 20], look: [-1296, -22, 24], fov: 28, b: { eye: [-960, -22, 18] } } },
@@ -30,7 +30,7 @@ const PLACES = {
 // The top of each landmark, for the names on posts, and how far around it to brighten when somebody points at the name.
 const TOPS = { home: [2272, 38, 114, 130], institutions: [2272, 38, 114, 130], test: [0, 0, 181, 34], beliefs: [-1296, -22, 42, 52], practice: [-795, -22, 4, 330], constitution: [1062, 370, 52, 68], liberties: [2672, 126, 57.5, 66], parties: [180, 1447, 60, 150], library: [2652, -87, 88, 92], diagnostic: [1150, 20, 8, 200] };
 // Scrolling the front page flies down the Mall. The vanishing point stays on the right, so the left half is quiet the whole way.
-const ALONG = [[3150, 38, 265, 180, 0, 40, 0.45, -0.1444], [2250, 34, 222, 180, -3, 40, 0.47, 0], [1200, 6, 118, 180, -3, 40, 0.48, 0.02], [420, -165, 74, 177, -1, 38, 0.5, -0.05], [-300, -70, 34, 180, 0, 28, 0.5, -0.12], [-860, -17, 11, 180, 0, 19.5, 0.46, -0.16]], ALONG_PHONE = ALONG.map((k, i) => [...k.slice(0, 3), 180, k[4], [53, 53, 53, 48, 36, 25][i], 0, [-0.42, -0.42, -0.42, -0.42, -0.5, -0.6][i]]);
+const ALONG = [[3150, 38, 265, 180, 0, 40, 0.45, -0.1444], [2250, 34, 222, 180, -3, 40, 0.47, 0], [1200, 6, 118, 180, -3, 40, 0.48, 0.02], [420, -165, 74, 177, -1, 38, 0.5, -0.05], [-300, -70, 34, 180, 0, 28, 0.5, -0.12], [-860, -17, 11, 180, 0, 19.5, 0.46, -0.16]], ALONG_PHONE = ALONG.map((k, i) => !i ? PLACES.home.phone : [...k.slice(0, 3), 180, k[4], [53, 53, 53, 48, 36, 25][i], 0, [-0.42, -0.42, -0.42, -0.42, -0.5, -0.6][i]]);
 // Where the flag flies on the front page, as shares of the picture: left, top, width, height. Its waves stay inside.
 const SKY = [745 / 1440, 78 / 900, 650 / 1440, 334 / 900], SKY_PHONE = [30 / 390, 325 / 844, 330 / 390, 170 / 844], CAPITOL = [2272, 38];
 
@@ -48,7 +48,7 @@ async function openCity(canvas, simple, how) {
   return (await import('./engine/gl.js')).createGL(canvas, how);
 }
 
-export async function createScene(canvas, { place = 'home', day = false, still = false, simple = false } = {}) {
+export async function createScene(canvas, { place = 'home', day = false, still = false, simple = false, seen = 0 } = {}) {
   // The canvas decides how big the picture is, not the window, so a phone's address bar sliding away changes nothing. A 4K screen would be 8 million pixels, which is too many for most laptops, so it stops at 4.
   let sharp = 1; const MOST = 4e6, shape = () => { const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight, d = Math.min(2, devicePixelRatio || 1, Math.sqrt(MOST / (w * h))) * sharp, a = Math.round(w * d), b = Math.round(h * d); if (canvas.width !== a) canvas.width = a; if (canvas.height !== b) canvas.height = b; return [w, h]; }; let [W, H] = shape(); canvas.style.touchAction = 'pan-y';
   const mall = await openCity(canvas, simple, { base: new URL('../city/', import.meta.url).href, opening: place === 'home' }); if (!mall) return null; mall.calling = place === 'home'; const streets = (mall.makeStreets || createStreets)(mall), flightSoon = (mall.makeFlight || createFlight)(mall), ears = { leave: [], arrive: [], frame: [], flag: [] }, tell = (what, ...a) => { for (const fn of ears[what]) fn(...a); };
@@ -63,8 +63,10 @@ export async function createScene(canvas, { place = 'home', day = false, still =
     const up = tallScreen(), q = up && p.tall ? { ...p, b: null, pitch: 0, ...p.tall, ...(lit ? p.tall.lit : null) } : p, b = q.b || q, k = ease(step), eye = q.eye.map((v, i) => mix(v, (b.eye || q.eye)[i], k)), look = q.look.map((v, i) => mix(v, (b.look || q.look)[i], k)), pitch = mix(q.pitch || 0, b.pitch ?? q.pitch ?? 0, k) * RAD, dx = look[0] - eye[0], dy = look[1] - eye[1], flat = Math.hypot(dx, dy), small = up && lit ? tight : 0, t = Math.tan(q.fov * RAD / 2) * (up ? 1 + 0.62 * small : lit && p.day ? 1.12 : 1);
     const [u, v] = up ? [0.5, mix(0.19, 0.143, small)] : lit ? p.day || DAY : p.at, off = Math.tan(Math.atan2(look[2] - eye[2], flat) - pitch); return [eye[0], eye[1], eye[2], Math.atan2(dy, dx), pitch, 2 * Math.atan(t), 2 * u - 1, 1 - 2 * v - off / t, ...air];
   }
-  const direct = (v) => [v[0], v[1], v[2], v[3] * RAD, v[4] * RAD, v[5] * RAD, v[6] || 0, v[7] || 0], frontPage = () => direct(tallScreen() ? PLACES.home.phone : PLACES.home.view);
-  function down(t) { const keys = tallScreen() ? ALONG_PHONE : ALONG, u = clamp(t, 0, 0.99999) * (keys.length - 1), i = Math.floor(u), q = (k) => direct(keys[clamp(k, 0, keys.length - 1)]), [a, b, c, d] = [q(i - 1), q(i), q(i + 1), q(i + 2)]; return a.map((_, k) => spline(a[k], b[k], c[k], d[k], u - i)); }
+  // A phone's browser keeps its bars up until somebody scrolls, and they cover the bottom of the picture. So the front page is composed for the part that shows, seen pixels tall, and what's under the bars is extra.
+  const part = () => (tallScreen() && seen ? clamp(seen / H, 0.6, 1) : 1), above = (v) => { const k = part(), o = [...v]; o[5] = 2 * Math.atan(Math.tan(v[5] / 2) / k); o[7] = 1 - (1 - v[7]) * k; return o; };
+  const direct = (v) => [v[0], v[1], v[2], v[3] * RAD, v[4] * RAD, v[5] * RAD, v[6] || 0, v[7] || 0], frontPage = () => above(direct(tallScreen() ? PLACES.home.phone : PLACES.home.view));
+  function down(t) { const keys = tallScreen() ? ALONG_PHONE : ALONG, u = clamp(t, 0, 0.99999) * (keys.length - 1), i = Math.floor(u), q = (k) => direct(keys[clamp(k, 0, keys.length - 1)]), [a, b, c, d] = [q(i - 1), q(i), q(i + 1), q(i + 2)]; return above(a.map((_, k) => spline(a[k], b[k], c[k], d[k], u - i))); }
   // A spring that never overshoots, for scrolling and for the small moves between questions.
   const follow = (x, v, goal, rate, dt) => { const e = Math.exp(-rate * dt), d = x - goal, q = (v + rate * d) * dt; return [goal + (d + q) * e, (v - rate * q) * e]; };
 
@@ -120,7 +122,7 @@ export async function createScene(canvas, { place = 'home', day = false, still =
     let k = 0; for (let i = 0; i < 200; i++) { const h = c.z + d[2] * k - mall.floor(c.x + d[0] * k, c.y + d[1] * k); if (h < 0.5) break; k += h / -d[2] * 0.7; } k = Math.min(k, 9000); return [c.x + d[0] * k, c.y + d[1] * k, k * Math.hypot(...d)];
   }
   // The flag hangs under the words, however tall those turn out to be, and gets smaller when there's less room before the city.
-  let floor = 0; const sky = () => { const s = tallScreen() ? SKY_PHONE : SKY, top = Math.max(s[1], floor / H), k = clamp((s[1] + s[3] - top) / s[3], 0.4, 1); return [s[0] + s[2] * (1 - k) / 2, top, s[2] * k, s[3] * k]; };
+  let floor = 0; const sky = () => { const s = tallScreen() ? SKY_PHONE.map((v, i) => (i % 2 ? v * part() : v)) : SKY, top = Math.max(s[1], floor / H), k = clamp((s[1] + s[3] - top) / s[3], 0.4, 1); return [s[0] + s[2] * (1 - k) / 2, top, s[2] * k, s[3] * k]; };
   const post = () => { const c = {}; frontPage().forEach((v, i) => { c[FIELDS[i]] = v; }); return c; }, flagIs = (up) => { flagUp = up; tell('flag', up); };
   const raise = () => { if (!flight || flagUp || !wantFlag || here !== 'home' || alongGoal > 0.004) return; flagIs(true); if (stillness) flight.snap(true, sky(), post()).then(() => { mall.cut = true; fresh = 60; }); else flight.gather(CAPITOL, sky(), post()); }, letGo = () => { call = -1; if (!flight || !flagUp) return; flagIs(false); if (stillness) flight.snap(false).then(() => { fresh = 60; }); else flight.release(); };
   // The front page plays once: the lit city, a ring of light from the Capitol, and the points that go up behind it. call is how many seconds are left until then, or -1.
@@ -169,7 +171,7 @@ export async function createScene(canvas, { place = 'home', day = false, still =
     step(t) { stepGoal = clamp(t); if (stillness) { step = stepGoal; fresh = 60; } },
     tight(on) { tightGoal = on ? 1 : 0; if (stillness) { tight = tightGoal; fresh = 60; } fresh = Math.max(fresh, 45); }, // somebody is answering a question on a phone, so the drawing takes less room
     get hem() { const s = sky(); return (s[1] + s[3]) * H; }, // the bottom of the flag's place in the sky
-    words, under(px) { if (Math.abs(px - floor) < 1) return; floor = px; fresh = 60; if (flagUp && flight) flight.place(sky(), post()); }, // where the words on the front page end
+    words, under(px, tall = seen) { if (Math.abs(px - floor) < 1 && Math.abs(tall - seen) < 1) return; floor = px; seen = tall; fresh = 60; if (flagUp && flight) flight.place(sky(), post()); }, // where the words on the front page end, and how much of the picture shows before anybody scrolls
     small(c) { small = c; if (flight) return flight.small(c); },
     wake() { fresh = Math.max(fresh, 60); }, quiet(on) { quiet = on; fresh = 60; }, still(on) { stillness = on; if (on) { if (trip) { const t = trip; trip = null; t.done(true); } sun = null; light = Math.round(light); drift = 0; now = rest(here, light); } fresh = 60; },
     mall, streets, places: PLACES, flightSoon, hold(on) { held = on; }, settle

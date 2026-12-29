@@ -32,19 +32,20 @@ const tight = (id) => scene?.tight?.(!!$('#' + id)?.classList.contains('tight'))
 const MASTS = $$('.name', names).map((el) => ({ el, id: el.dataset.place, side: el.classList.contains('l') ? 'l' : 'r', now: '', wide: 0, high: 0, h: '', k: 0, px: -99, x: -1, y: -1 }));
 const SIDE = { home: { institutions: 'r' }, primers: { beliefs: 'r', constitution: 'l' } }, HEIGHT = { home: { test: 0.0867, beliefs: 0.1189, practice: 0.0744, institutions: 0.2189, constitution: 0.1233, parties: 0.06, liberties: 0.12 }, primers: { beliefs: 0.085, constitution: 0.08, parties: 0.13, institutions: 0.1, liberties: 0.1 }, phone: { test: 0.1285, beliefs: 0.152, practice: 0.111, institutions: 0.2175, constitution: 0.094, parties: 0.06, liberties: 0.08 } };
 // Where there's little room, on phones and in short windows, the names stand in rows between the flag and the roofs, as far apart as the letters need. One that still doesn't fit steps out.
-const ROW = { beliefs: 0, test: 0, practice: 1, institutions: 1, constitution: 2 }, cramped = () => names.dataset.for === 'home' && (innerWidth < 600 || (!narrow.matches && (innerHeight < 800 || innerWidth < 1150)));
+// On a phone they have no posts, which would all come down on top of the Monument. They stand in two columns on either side of it.
+const ROW = { beliefs: 0, test: 0, practice: 1, institutions: 1, constitution: 2 }, cramped = () => names.dataset.for === 'home' && (narrow.matches || innerHeight < 800 || innerWidth < 1150);
 function row(m, y) {
-  if (!(m.id in ROW)) return 0; const b = $('b', m.el), i = $('i', m.el), words = m.high ||= i.offsetTop + i.offsetHeight - b.offsetTop, phone = narrow.matches, top = scene.hem + 10, space = (over) => scene.where(over).y - (phone ? 20 : 16) - words - top;
+  if (!(m.id in ROW)) return 0; const b = $('b', m.el), i = $('i', m.el), words = m.high ||= i.offsetTop + i.offsetHeight - b.offsetTop, phone = narrow.matches, top = scene.hem + 10, space = (over) => scene.where(over).y - (phone ? 8 : 16) - words - top;
   let last = phone || scene.where('constitution').x + 160 > innerWidth ? 2 : 1, first = 0, room = space(last === 2 ? 'constitution' : 'practice'); const mine = Math.min(last, ROW[m.id]); // beside the others if it fits there, or in a row of its own
   if (last === 2 && room < 2 * (words + 1)) { last = 1; room = space('practice'); } if (room < words + 1) first = 1; if (mine < first || mine > last) return 0;
-  const step = Math.min(words + (phone ? 10 : 14), room / last), spare = phone || first ? 0 : (room - step * last) / 2; return y - top - spare - (mine - first) * step;
+  const step = Math.min(words + (phone ? 6 : 14), room / last), spare = phone || first ? 0 : (room - step * last) / 2; return y - top - spare - (mine - first) * step;
 }
 function stand() {
-  if (names.hidden || !scene) return;
+  if (names.hidden || !scene) return; const middle = narrow.matches && names.dataset.for === 'home' ? scene.where('test').x : 0;
   for (const m of MASTS) {
     const p = scene.where(m.id); let on = !!p?.on && !(narrow.matches && names.dataset.for === 'primers'); m.k = (narrow.matches ? HEIGHT.phone : HEIGHT[names.dataset.for])?.[m.id] || 0.1; let h = `${(m.k * 100).toFixed(2)}svh`;
     if (on && cramped()) { const px = row(m, p.y); on = px > 0; if (Math.abs(px - m.px) > 4) m.px = Math.round(px); h = `${m.px}px`; } if (on && h !== m.h) { m.h = h; m.el.style.setProperty('--h', h); } if (on !== m.on) { m.on = on; m.el.classList.toggle('off', !on); } if (!on) continue;
-    const x = Math.round(p.x * 2) / 2, y = Math.round(p.y * 2) / 2; if (x === m.x && y === m.y) continue; m.x = x; m.y = y; m.el.style.transform = `translate(${x}px, ${y}px)`;
+    const x = Math.round((middle || p.x) * 2) / 2, y = Math.round(p.y * 2) / 2; if (x === m.x && y === m.y) continue; m.x = x; m.y = y; m.el.style.transform = `translate(${x}px, ${y}px)`;
     // A name goes on the other side of its post when it would run off the screen.
     m.wide ||= $('.mast', m.el).offsetWidth; const like = SIDE[names.dataset.for]?.[m.id] || m.side, gap = narrow.matches ? 6 : 24, side = like === 'r' && x + m.wide > innerWidth - gap ? 'l' : like === 'l' && x - m.wide < gap ? 'r' : like;
     if (side !== m.now) { m.now = side; m.el.classList.toggle('l', side === 'l'); m.el.classList.toggle('r', side === 'r'); }
@@ -60,7 +61,7 @@ const DROP = 1.1, landingSpot = (e, drop) => { const r = e.getBoundingClientRect
 // On the front page the words scroll with the page, so they're measured once and then moved with arithmetic. Measuring them again on every frame was too slow for a phone.
 let spots = null, reach = 0; const forget = () => { spots = null; reach = 0; room(); };
 // The flag hangs below whatever is over it: the start button on a phone, the links across the top on a laptop.
-function room() { const over = innerWidth < innerHeight * 0.85 ? $('.go') : $('.top .links'); if (!scene?.under || !over.offsetParent) return; let y = over.offsetHeight + (over.matches('.go') ? 14 : 8); for (let e = over; e; e = e.offsetParent) y += e.offsetTop; scene.under(y); } document.fonts?.ready.then(forget);
+function room() { const over = innerWidth < innerHeight * 0.85 ? $('.go') : $('.top .links'); if (!scene?.under || !over.offsetParent) return; let y = over.offsetHeight + (over.matches('.go') ? 14 : 8); for (let e = over; e; e = e.offsetParent) y += e.offsetTop; scene.under(y, $('.first').offsetHeight); } document.fonts?.ready.then(forget);
 function wordsAt(drop) {
   if (root.dataset.at !== 'home' || drop) return $$(WORDS).map((e) => landingSpot(e, drop)); const y = scrollY;
   spots ||= $$(WORDS).map((e) => { const r = e.getBoundingClientRect(); return { left: r.left, right: r.right, width: r.width, height: r.height, top: r.top + y, bottom: r.bottom + y }; });
@@ -141,7 +142,7 @@ let crashes = 0; try {
 } catch { /* nothing can be kept here, so there's nothing to tell */ }
 let lives = 3; async function build() { try {
   const { createScene, modern } = await import('./scene.js'), id = root.dataset.page || 'home'; if (crashes > (modern ? 1 : 0)) throw new Error('no 3D after that');
-  const s = await createScene(world, { place: PLACE[id], day: isDay(id), still: site.calm(), simple: crashes > 0 }); if (!s) throw new Error('no 3D here');
+  const s = await createScene(world, { place: PLACE[id], day: isDay(id), still: site.calm(), simple: crashes > 0, seen: $('.first').offsetHeight }); if (!s) throw new Error('no 3D here');
   s.on('arrive', () => { if (trip && !trip.same) land(); }); s.on('frame', frame); s.small(flagSpot()); scene = window.site.scene = s; root.classList.remove('flat'); root.classList.add('ready'); forget(); s.mall.device.lost?.then(() => lost(s));
   const now = root.dataset.page; if (PLACE[now] !== PLACE[id] || isDay(now) !== isDay(id)) s.go(PLACE[now], { day: isDay(now), cut: true }); dayWanted = isDay(now); tight(now); sky(dayWanted); raise(named(now)); home(); clearing(); const day = new Date(); if (day.getMonth() === 6 && day.getDate() === 4) setTimeout(salute, 9000);
 } catch (e) { if (!/no 3D/.test(e.message)) console.warn(e); flat(); } }

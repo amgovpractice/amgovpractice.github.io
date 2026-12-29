@@ -84,7 +84,9 @@ export const SHOW = /* wgsl */`${CLOTH}
   // How far the cloth sinks below its surroundings here. Less light reaches the bottom of a fold.
   let hollow = dot((x[id(max(i - 4, 0), j)].xyz + x[id(min(i + 4, NX - 1), j)].xyz + x[id(i, max(j - 4, 0))].xyz + x[id(i, min(j + 4, NY - 1))].xyz) * 0.25 - x[k].xyz, n);
   // How much of this piece has arrived. The picture takes a few frames to forget a speck, and the cloth comes up at that same speed, so the light is never there twice.
-  cover[k] += (min(1.0, f32(landed[k]) / f32(max(landed[NX * NY + k], 1u))) - cover[k]) * A.out.w;
+  // On slow internet some of the points are still being downloaded when the rest take off. A piece that has nobody yet fills in by itself once a normal flight would be over, and a piece that's there doesn't open up again when more points come in.
+  let here = min(1.0, f32(landed[k]) / f32(max(landed[NX * NY + k], 1u))); let up = abs(A.fly.z - 1.0) < 0.5; let goal = select(here, max(max(here, cover[k]), smoothstep(9.5, 12.5, A.fly.y)), up);
+  cover[k] += (goal - cover[k]) * A.out.w;
   textureStore(bend, vec2i(i, j), vec4f(x[k].xyz - rest(i, j), cover[k])); textureStore(facing, vec2i(i, j), vec4f(n, hollow)); textureStore(going, vec2i(i, j), vec4f(v[k].xyz, 0.0));
 }`;
 
