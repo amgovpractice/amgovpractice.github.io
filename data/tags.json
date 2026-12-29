@@ -1,0 +1,23 @@
+{
+  "PW": ["Mixing Up Who Holds a Power", "You gave a power to the wrong branch or chamber.", "institutions"],
+  "OV": ["Giving Someone Too Much Power", "You picked an answer that stretches what an office or law can do.", "constitution"],
+  "FS": ["Blurring Federal and State Power", "You mixed up what the national government does and what states do.", "constitution"],
+  "CL": ["Swapping One Clause for Another", "You picked a real clause that does a different job.", "reference"],
+  "CA": ["Swapping One Case for Another", "You picked the holding of a different landmark case.", "reference"],
+  "AM": ["Swapping One Amendment for Another", "You picked an amendment that protects something else.", "reference"],
+  "AC": ["Swapping One Law for Another", "You picked a real law that covers a different subject.", "reference"],
+  "TM": ["Confusing Related Terms", "You picked a term that sounds right but means something else.", "reference"],
+  "CU": ["Treating a Custom as a Rule", "You treated a habit or a regular law as if the Constitution required it.", "institutions"],
+  "CO": ["Reading a Cause Into a Pattern", "You picked a cause the evidence does not show.", "beliefs"],
+  "DA": ["Claiming More Than the Numbers Show", "You picked something the table, chart or poll cannot tell you.", "beliefs"],
+  "VO": ["Getting a Voting Pattern Backwards", "You reversed who tends to vote, or how.", "beliefs"],
+  "PH": ["Putting a Change in the Wrong Era", "You placed a party or media change in the wrong period.", "parties"],
+  "MO": ["Mixing Up Campaign Money Rules", "You confused direct gifts, independent spending or disclosure.", "parties"],
+  "SC": ["Mixing Up the Levels of Court Review", "You matched a kind of law to the wrong test.", "liberties"],
+  "PR": ["Getting the Steps Wrong", "You picked a step that is out of order or does not exist.", "institutions"],
+  "TH": ["Using the Wrong Vote Count", "You mixed up a majority, two-thirds, three-fourths or a plurality.", "institutions"],
+  "AB": ["Choosing an All-or-nothing Answer", "You picked an answer with “always,” “never,” “only” or “no.” Those are usually too strong.", "beliefs"],
+  "RV": ["Getting a Relationship Backwards", "You picked the opposite of how it works.", "constitution"],
+  "TR": ["Mixing Up Founding Arguments", "You gave the framers a view they did not hold.", "constitution"],
+  "RO": ["Confusing Parties, Groups and the Media", "You gave one of them a job that belongs to another.", "parties"]
+}
